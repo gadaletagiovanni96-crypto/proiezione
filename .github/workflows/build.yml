@@ -17,6 +17,10 @@ jobs:
       - name: Publish
         run: dotnet publish src/Proiezione/Proiezione.csproj -c Release -o out/Proiezione
 
+      - name: Contenuto pacchetto
+        shell: pwsh
+        run: Get-ChildItem out/Proiezione, out/Proiezione/libvlc/win-x64 | Select-Object Name, Length
+
       - name: Autotest (proietta, play, pausa, stop)
         shell: pwsh
         run: |
