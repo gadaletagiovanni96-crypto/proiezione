@@ -1,0 +1,33 @@
+name: Build Windows
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish
+        run: dotnet publish src/Proiezione/Proiezione.csproj -c Release -o out/Proiezione
+
+      - name: Autotest (proietta, play, pausa, stop)
+        shell: pwsh
+        run: |
+          $res = Join-Path $env:RUNNER_TEMP 'selftest.txt'
+          $p = Start-Process -FilePath out/Proiezione/Proiezione.exe -ArgumentList @('--selftest', (Resolve-Path tests/campione.mp4), $res) -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'Timeout autotest' }
+          $text = Get-Content $res -Raw
+          Write-Host $text
+          if (-not $text.StartsWith('OK')) { throw 'Autotest fallito' }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Proiezione-win-x64
+          path: out/
