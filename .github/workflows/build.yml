@@ -23,6 +23,10 @@ jobs:
           $res = Join-Path $env:RUNNER_TEMP 'selftest.txt'
           $p = Start-Process -FilePath out/Proiezione/Proiezione.exe -ArgumentList @('--selftest', (Resolve-Path tests/campione.mp4), $res) -PassThru
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'Timeout autotest' }
+          Write-Host "Exit code: $($p.ExitCode)"
+          $log = Join-Path $env:APPDATA 'Proiezione\errori.log'
+          if (Test-Path $log) { Get-Content $log }
+          if (-not (Test-Path $res)) { Get-WinEvent -LogName Application -MaxEvents 5 | Format-List; throw 'Nessun risultato' }
           $text = Get-Content $res -Raw
           Write-Host $text
           if (-not $text.StartsWith('OK')) { throw 'Autotest fallito' }
